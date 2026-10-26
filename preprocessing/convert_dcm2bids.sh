@@ -222,6 +222,16 @@ for file in $(ls -1v -- *.json); do
     cp ${filename}.nii.gz ${output_path}/ses-spinalcord${session}/anat/${subject}_ses-spinalcord${session}_acq-STIR_T2w.nii.gz
 
   ###########################################################################################
+    #DWI
+    ###########################################################################################
+
+  elif [[ ${series} == *"DWI"* ]]; then
+      cp ${filename}.json ${output_path}/ses-spinalcord${session}/dwi/${subject}_ses-spinalcord${session}_dwi.json
+      cp ${filename}.nii.gz ${output_path}/ses-spinalcord${session}/dwi/${subject}_ses-spinalcord${session}_dwi.nii.gz
+      cp ${filename}.bval ${output_path}/ses-spinalcord${session}/dwi/${subject}_ses-spinalcord${session}_dwi.bval
+      cp ${filename}.bvec ${output_path}/ses-spinalcord${session}/dwi/${subject}_ses-spinalcord${session}_dwi.bvec
+
+  ###########################################################################################
   #SC Functional Scans
   ###########################################################################################
   elif [[ ${series} == *"rest"* ]]; then
