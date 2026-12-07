@@ -521,43 +521,15 @@ if [[ $SES == *"spinalcord"* ]];then
       
       # Run first-level analysis
       ###############################
-     #rsync the folder fsl_stim_vectors:
-      #PATH_VECTORS="${PATH_SEGMANUAL}/${SUBJECT}/func/fsl_stim_vectors/"
-      PATH_BIOPAC="$(dirname "$PATH_SCRIPTS")"
-      PATH_VECTORS="${PATH_BIOPAC}/biopac/fsl_stim_vectors"
-      echo ${PATH_VECTORS}
-      stim_acq_file=$(ls -1 "${PATH_SEGMANUAL}/${SUBJECT}/biopac/${sub_id}_task-tens_run-${run}_acq"*.acq)
-      echo ${stim_acq_file}
-      if [[ -e ${stim_acq_file} ]]; then
-        rsync -avzh ${stim_acq_file} ${PATH_DATA_PROCESSED}/${SUBJECT}/func/run-${run}/
+      PATH_EVS="$(dirname "$PATH_SCRIPTS")"
+      PATH_EVS="${PATH_EVS}/task_evs"
+      echo ${PATH_EVS}
+      if [[ run == "*reverse*" ]]; then
+        task_name="threefingers_reverse"
       else
-        echo "No stim acq file found in the derivatives."
+        task_name="threefingers"
       fi
-      #Get the stim parameter to cp the correct stim files:
-      stim_acq_file="$(basename "$stim_acq_file")"
-      stim_parameters=`echo ${stim_acq_file} | awk -F 'acq-' '{print $2}' | awk -F '.acq' '{print $1}'`
-      # Create variable with filename to  min max of amp and export to feat
-      # If fsl_stim_vectors folder exists, remove it
-      if [[ -d fsl_stim_vectors ]]; then
-        rm -rf fsl_stim_vectors
-      fi
-      mkdir -p fsl_stim_vectors
-      if [[ -d ${PATH_VECTORS} ]]; then
-        cp ${PATH_VECTORS}/*${stim_parameters}*.txt ${PATH_DATA_PROCESSED}/${SUBJECT}/func/run-${run}/fsl_stim_vectors/
-        # todo rsync
-      else
-        echo "fsl_stim_vectors not found."
-      fi
-      cd fsl_stim_vectors
-      # Add subject if in name:
-      for file_stim in *.txt; do
-          mv ${file_stim} ${sub_id}_${file_stim}
-      done
-      #update stim_parameters variable to get the correct file name for feat
-      stim_file=$(ls -1 *_stim_1.txt)
-      stim_parameters=`echo ${stim_file} | awk -F 'fsl_stim_vector_' '{print $2}' | awk -F 'hz_stim' '{print $1}'`
 
-      cd ${PATH_DATA_PROCESSED}/${SUBJECT}/func/run-${run}
       echo ${PATH_DATA_PROCESSED}/${SUBJECT}/func/run-${run}
 
       func_data="${file_task}_mc2_pnm_stc2template_smooth225" #TODO
@@ -566,47 +538,55 @@ if [[ $SES == *"spinalcord"* ]];then
       region="spinalcord"
       session="" # TODO change if multiple sessions
       smoothing=0
-      coil="" # TODO add coil info if needed
 
-      cd ${PATH_DATA_PROCESSED}/${SUBJECT}/func/run-${run}
 
       # Run first-level analysis
-      if [[ -d "${func_data}_first_level.feat" ]]; then
-        rm -r "${func_data}_first_level.feat"
+      if [[ -d "${subject}_first_level.feat" ]]; then
+        rm -r "${subject}_first_level.feat"
       fi
-      export analysis_path subject coil session run func_data region tr number_of_volumes stim_parameters smoothing confoundevs
-      envsubst < "${PATH_SCRIPTS}/first_level_trialwise.fsf" > "${func_data}_first_level_trialwise.fsf"
-	    feat ${func_data}_level_trialwise.fsf
+      export analysis_path subject session run func_data region tr number_of_volumes task_name smoothing confoundevs PATH_EVS
+      envsubst < "${PATH_SCRIPTS}/first_level.fsf" > "${subject}_first_level.fsf"
+	    feat ${subject}_first_level.fsf
+      #Run registration for first level trialwise analysis
+       cd ${subject}_first_level.feat
+       mkdir -p reg
+       cp /usr/local/fsl/etc/flirtsch/ident.mat reg/example_func2standard.mat
+       cp example_func.nii.gz reg/example_func.nii.gz
+       cp $SCT_DIR/data/PAM50/template/PAM50_t2s.nii.gz reg/standard.nii.gz
+       fslmaths reg/standard.nii.gz -mas $SCT_DIR/data/PAM50/template/PAM50_cord.nii.gz reg/standard_masked.nii.gz
+       fslroi reg/standard_masked.nii.gz reg/standard.nii.gz 32 75 34 75 691 263
+
+      #cd ${PATH_DATA_PROCESSED}/${SUBJECT}/func/run-${run}
 
       #Run first-level trialwise analysis
       # Remove existing feat repo if already exists
-      if [[ -d "${func_data}_trialwise_first_level.feat" ]]; then
-        rm -r "${func_data}_trialwise_first_level.feat"
-      fi
+      # if [[ -d "${subject}_trialwise_first_level.feat" ]]; then
+      #   rm -r "${subject}_trialwise_first_level.feat"
+      # fi
 
-      export analysis_path subject coil session run func_data region tr number_of_volumes stim_parameters smoothing confoundevs
-      envsubst < "${PATH_SCRIPTS}/first_level_trialwise.fsf" > "${func_data}_first_level_trialwise.fsf"
-	    #feat ${func_data}_first_level_trialwise.fsf
+      # export analysis_path subject session run func_data region tr number_of_volumes task_name smoothing confoundevs 
+      # envsubst < "${PATH_SCRIPTS}/first_level_trialwise.fsf" > "${subject}_first_level_trialwise.fsf"
+	    # #feat ${subject}_first_level_trialwise.fsf
 
-      #Run registration for first level trialwise analysis
-      # cd ${func_data}_trialwise_first_level.feat
-      # mkdir -p reg
-      # cp /usr/local/fsl/etc/flirtsch/ident.mat reg/example_func2standard.mat
-      # cp example_func.nii.gz reg/example_func.nii.gz
-      # cp $SCT_DIR/data/PAM50/template/PAM50_t2s.nii.gz reg/standard.nii.gz
-      # fslmaths reg/standard.nii.gz -mas $SCT_DIR/data/PAM50/template/PAM50_cord.nii.gz reg/standard_masked.nii.gz
-      # fslroi reg/standard_masked.nii.gz reg/standard.nii.gz 32 75 34 75 691 263
+      # #Run registration for first level trialwise analysis
+      # # cd ${subject}_trialwise_first_level.feat
+      # # mkdir -p reg
+      # # cp /usr/local/fsl/etc/flirtsch/ident.mat reg/example_func2standard.mat
+      # # cp example_func.nii.gz reg/example_func.nii.gz
+      # # cp $SCT_DIR/data/PAM50/template/PAM50_t2s.nii.gz reg/standard.nii.gz
+      # # fslmaths reg/standard.nii.gz -mas $SCT_DIR/data/PAM50/template/PAM50_cord.nii.gz reg/standard_masked.nii.gz
+      # # fslroi reg/standard_masked.nii.gz reg/standard.nii.gz 32 75 34 75 691 263
 
-      cd ${PATH_DATA_PROCESSED}/${SUBJECT}/func/run-${run}
+      # cd ${PATH_DATA_PROCESSED}/${SUBJECT}/func/run-${run}
 
-      #Run second-level trialwise analysis
-      # Remove existing feat repo if already exists
-      if [[ -d "${func_data}_trialwise_second_level.gfeat" ]]; then
-        rm -r "${func_data}_trialwise_second_level.gfeat"
-      fi
-      export analysis_path subject coil session run func_data region tr number_of_volumes stim_parameters smoothing
-      envsubst < "${PATH_SCRIPTS}/second_level_trialwise.fsf" > "${func_data}_second_level_trialwise.fsf"
-	    #feat ${func_data}_second_level_trialwise.fsf
+      # #Run second-level trialwise analysis
+      # # Remove existing feat repo if already exists
+      # if [[ -d "${subject}_trialwise_second_level.gfeat" ]]; then
+      #   rm -r "${subject}_trialwise_second_level.gfeat"
+      # fi
+      # export analysis_path subject coil session run func_data region tr number_of_volumes smoothing
+      # envsubst < "${PATH_SCRIPTS}/second_level_trialwise.fsf" > "${subject}_second_level_trialwise.fsf"
+	    #feat ${subject}_second_level_trialwise.fsf
       echo $PWD
       cd ..
     fi
@@ -619,14 +599,14 @@ cp $SCT_DIR/data/PAM50/template/PAM50_cord.nii.gz PAM50_cord.nii.gz
 fslroi PAM50_cord.nii.gz PAM50_cord_cropped.nii.gz 32 75 34 75 691 263
 
 
-# subject=$(dirname "$SUBJECT")
-# analysis_path=$PATH_DATA_PROCESSED/${subject}
-# region="spinalcord"
-# session="01" # TODO change if multiple sessions
-# #average
-# export analysis_path subject session run func_data region smoothing
-# envsubst < "${PATH_SCRIPTS}/first_level_average.fsf" > "${subject}_${region}_first_level_average.fsf"
-# feat ${subject}_${region}_first_level_average.fsf
+subject=$(dirname "$SUBJECT")
+analysis_path=$PATH_DATA_PROCESSED/${subject}
+region="spinalcord"
+session="" # TODO change if multiple sessions
+#average
+export analysis_path subject session run func_data region smoothing
+envsubst < "${PATH_SCRIPTS}/second_level_average.fsf" > "${subject}_${region}_second_level_average.fsf"
+feat ${subject}_${region}_second_level_average.fsf
 
 # #trialwise average
 # export analysis_path subject session run func_data region smoothing
