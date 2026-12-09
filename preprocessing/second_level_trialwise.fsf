@@ -860,13 +860,13 @@ set fmri(con_real5.3) 0.0
 set fmri(conpic_real.6) 1
 
 # Title for contrast_real 6
-set fmri(conname_real.6) "RM> RP"
+set fmri(conname_real.6) "RM > RP"
 
 # Real contrast_real vector 6 element 1
-set fmri(con_real6.1) 1.0
+set fmri(con_real6.1) 0
 
 # Real contrast_real vector 6 element 2
-set fmri(con_real6.2) 0
+set fmri(con_real6.2) 1.0
 
 # Real contrast_real vector 6 element 3
 set fmri(con_real6.3) -1.0

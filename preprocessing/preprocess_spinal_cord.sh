@@ -524,7 +524,7 @@ if [[ $SES == *"spinalcord"* ]];then
       PATH_EVS="$(dirname "$PATH_SCRIPTS")"
       PATH_EVS="${PATH_EVS}/task_evs"
       echo ${PATH_EVS}
-      if [[ run == "*reverse*" ]]; then
+      if [[ $run == *"reverse"* ]]; then
         task_name="threefingers_reverse"
       else
         task_name="threefingers"
@@ -547,46 +547,52 @@ if [[ $SES == *"spinalcord"* ]];then
       export analysis_path subject session run func_data region tr number_of_volumes task_name smoothing confoundevs PATH_EVS
       envsubst < "${PATH_SCRIPTS}/first_level.fsf" > "${subject}_first_level.fsf"
 	    feat ${subject}_first_level.fsf
-      #Run registration for first level trialwise analysis
-       cd ${subject}_first_level.feat
-       mkdir -p reg
-       cp /usr/local/fsl/etc/flirtsch/ident.mat reg/example_func2standard.mat
-       cp example_func.nii.gz reg/example_func.nii.gz
-       cp $SCT_DIR/data/PAM50/template/PAM50_t2s.nii.gz reg/standard.nii.gz
-       fslmaths reg/standard.nii.gz -mas $SCT_DIR/data/PAM50/template/PAM50_cord.nii.gz reg/standard_masked.nii.gz
-       fslroi reg/standard_masked.nii.gz reg/standard.nii.gz 32 75 34 75 691 263
 
-      #cd ${PATH_DATA_PROCESSED}/${SUBJECT}/func/run-${run}
+      cd ${subject}_first_level.feat
+      mkdir -p reg
+      cp /usr/local/fsl/etc/flirtsch/ident.mat reg/example_func2standard.mat
+      cp example_func.nii.gz reg/example_func.nii.gz
+      cp $SCT_DIR/data/PAM50/template/PAM50_t2s.nii.gz reg/standard.nii.gz
+      fslmaths reg/standard.nii.gz -mas $SCT_DIR/data/PAM50/template/PAM50_cord.nii.gz reg/standard_masked.nii.gz
+      fslroi reg/standard_masked.nii.gz reg/standard.nii.gz 32 75 34 75 691 263
 
-      #Run first-level trialwise analysis
+      cd ${PATH_DATA_PROCESSED}/${SUBJECT}/func/run-${run}
+
+      # Run first-level trialwise analysis
       # Remove existing feat repo if already exists
-      # if [[ -d "${subject}_trialwise_first_level.feat" ]]; then
-      #   rm -r "${subject}_trialwise_first_level.feat"
-      # fi
+      if [[ -d "${subject}_trialwise_first_level.feat" ]]; then
+        rm -r "${subject}_trialwise_first_level.feat"
+      fi
 
-      # export analysis_path subject session run func_data region tr number_of_volumes task_name smoothing confoundevs 
-      # envsubst < "${PATH_SCRIPTS}/first_level_trialwise.fsf" > "${subject}_first_level_trialwise.fsf"
-	    # #feat ${subject}_first_level_trialwise.fsf
+      export analysis_path subject session run func_data region tr number_of_volumes task_name smoothing confoundevs PATH_EVS
+      envsubst < "${PATH_SCRIPTS}/first_level_trialwise.fsf" > "${subject}_first_level_trialwise.fsf"
+	    feat ${subject}_first_level_trialwise.fsf
 
-      # #Run registration for first level trialwise analysis
-      # # cd ${subject}_trialwise_first_level.feat
-      # # mkdir -p reg
-      # # cp /usr/local/fsl/etc/flirtsch/ident.mat reg/example_func2standard.mat
-      # # cp example_func.nii.gz reg/example_func.nii.gz
-      # # cp $SCT_DIR/data/PAM50/template/PAM50_t2s.nii.gz reg/standard.nii.gz
-      # # fslmaths reg/standard.nii.gz -mas $SCT_DIR/data/PAM50/template/PAM50_cord.nii.gz reg/standard_masked.nii.gz
-      # # fslroi reg/standard_masked.nii.gz reg/standard.nii.gz 32 75 34 75 691 263
+      # Run registration for first level trialwise analysis
+      cd ${subject}_trialwise_first_level.feat
+      mkdir -p reg
+      cp /usr/local/fsl/etc/flirtsch/ident.mat reg/example_func2standard.mat
+      cp example_func.nii.gz reg/example_func.nii.gz
+      cp $SCT_DIR/data/PAM50/template/PAM50_t2s.nii.gz reg/standard.nii.gz
+      fslmaths reg/standard.nii.gz -mas $SCT_DIR/data/PAM50/template/PAM50_cord.nii.gz reg/standard_masked.nii.gz
+      fslroi reg/standard_masked.nii.gz reg/standard.nii.gz 32 75 34 75 691 263
 
-      # cd ${PATH_DATA_PROCESSED}/${SUBJECT}/func/run-${run}
+      cd ${PATH_DATA_PROCESSED}/${SUBJECT}/func/run-${run}
 
-      # #Run second-level trialwise analysis
-      # # Remove existing feat repo if already exists
-      # if [[ -d "${subject}_trialwise_second_level.gfeat" ]]; then
-      #   rm -r "${subject}_trialwise_second_level.gfeat"
-      # fi
-      # export analysis_path subject coil session run func_data region tr number_of_volumes smoothing
-      # envsubst < "${PATH_SCRIPTS}/second_level_trialwise.fsf" > "${subject}_second_level_trialwise.fsf"
-	    #feat ${subject}_second_level_trialwise.fsf
+      #Run second-level trialwise analysis
+      # Remove existing feat repo if already exists
+      if [[ -d "${subject}_trialwise_second_level.gfeat" ]]; then
+        rm -r "${subject}_trialwise_second_level.gfeat"
+      fi
+      if [[ $task_name == "threefingers_reverse" ]]; then
+       design_file="${PATH_SCRIPTS}/second_level_trialwise_reverse.fsf"
+      else
+       design_file="${PATH_SCRIPTS}/second_level_trialwise.fsf"
+      fi
+
+      export analysis_path subject coil session run func_data region tr number_of_volumes smoothing
+      envsubst < "${design_file}" > "${subject}_second_level_trialwise.fsf"
+	    feat ${subject}_second_level_trialwise.fsf
       echo $PWD
       cd ..
     fi
@@ -608,10 +614,10 @@ export analysis_path subject session run func_data region smoothing
 envsubst < "${PATH_SCRIPTS}/second_level_average.fsf" > "${subject}_${region}_second_level_average.fsf"
 feat ${subject}_${region}_second_level_average.fsf
 
-# #trialwise average
-# export analysis_path subject session run func_data region smoothing
-# envsubst < "${PATH_SCRIPTS}/second_level_trialwise_average.fsf" > "${subject}_${region}_second_level_trialwise_average.fsf"
-# feat ${subject}_${region}_second_level_trialwise_average.fsf
+#trialwise average
+export analysis_path subject session run func_data region smoothing
+envsubst < "${PATH_SCRIPTS}/second_level_trialwise_average.fsf" > "${subject}_${region}_second_level_trialwise_average.fsf"
+feat ${subject}_${region}_second_level_trialwise_average.fsf
 
 
 
